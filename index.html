@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Calo 4 Bữa" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Calo 4 Bữa & Plan 2027</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #273449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.15);
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+      --border: rgba(148, 163, 184, 0.16);
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(82px + var(--safe-bottom));
+      min-height: 100vh;
+    }
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: calc(var(--safe-top) + 10px) 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .date-bar { display: flex; align-items: center; gap: 6px; }
+    .date-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    input[type="date"] {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 5px 8px; font-size: 13px; font-weight: 600;
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px 14px 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .badge-green { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge-red { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .badge-amber { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge-blue { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+    .badge-purple { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+
+    /* Ring & Macros */
+    .summary-grid { display: grid; grid-template-columns: 126px 1fr; gap: 14px; align-items: center; margin-top: 10px; }
+    .ring-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto; }
+    .ring-wrap svg { transform: rotate(-90deg); width: 120px; height: 120px; }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .ring-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .ring-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .macro-item { margin-bottom: 9px; }
+    .macro-item:last-child { margin-bottom: 0; }
+    .macro-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .bar-bg { height: 7px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Phase Selector */
+    .phase-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-top: 10px; }
+    .pill {
+      flex: 0 0 auto; background: var(--card2); border: 1px solid var(--border);
+      color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+
+    /* Water */
+    .water-controls { display: flex; gap: 6px; margin-top: 10px; }
+    .btn {
+      background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .btn-blue { background: rgba(56,189,248,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+    /* Meals */
+    .meal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .meal-title { font-size: 15px; font-weight: 700; }
+    .meal-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .food-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-top: 1px solid var(--border);
+    }
+    .food-name { font-size: 13.5px; font-weight: 600; }
+    .food-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .del-btn {
+      background: transparent; border: none; color: #f87171; font-size: 16px;
+      padding: 4px 8px; cursor: pointer; border-radius: 8px;
+    }
+
+    /* Schedule & Workout */
+    .sched-day {
+      padding: 10px 12px; border-radius: 12px; background: var(--card2);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .sched-day.today { border-color: var(--accent); background: rgba(34,197,94,0.1); }
+    .ex-row { padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+
+    /* Inputs & Modal */
+    .input {
+      width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
+      background: var(--card); border-radius: 22px 22px 0 0;
+      padding: 18px 16px calc(20px + var(--safe-bottom)); border-top: 1px solid var(--border);
+    }
+
+    /* Bottom Nav */
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + var(--safe-bottom));
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px;
+    }
+    .nav-btn span.ic { font-size: 19px; }
+    .nav-btn.active { color: var(--accent); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 60px); left: 50%; transform: translateX(-50%);
+      background: #22c55e; color: #052e16; font-weight: 700; font-size: 13px;
+      padding: 8px 16px; border-radius: 999px; z-index: 90; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .photo-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; margin: 8px 0; display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>🥗 Calo 4 Bữa 2027</h1>
+    </div>
+    <div class="date-bar">
+      <button class="date-btn" onclick="shiftDate(-1)">◀</button>
+      <input type="date" id="datePicker" onchange="onDateChange(this.value)" />
+      <button class="date-btn" onclick="shiftDate(1)">▶</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Đã lưu!</div>
+
+  <div class="container">
+    <!-- TAB 1: HÔM NAY -->
+    <div id="tab-today" class="tab-pane active">
+      <!-- Duty & Workout Banner -->
+      <div class="card" id="dayStatusCard"></div>
+
+      <!-- Calo Ring & Macros -->
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:15px;">Ngân sách dinh dưỡng</strong>
+          <span id="phaseBadge" class="badge badge-green">Giai đoạn 1</span>
+        </div>
+        <div class="phase-pills">
+          <button class="pill" data-phase="phase1" onclick="setPhase('phase1')">Siết 1 (2.500)</button>
+          <button class="pill" data-phase="phase2" onclick="setPhase('phase2')">Siết 2 (2.400)</button>
+          <button class="pill" data-phase="phase3" onclick="setPhase('phase3')">Siết 3 (2.350)</button>
+          <button class="pill" data-phase="cheat" onclick="setPhase('cheat')">Cheat CN (3.150)</button>
+        </div>
+
+        <div class="summary-grid">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#0f172a" stroke-width="11" />
+              <circle id="ringCircle" cx="60" cy="60" r="50" fill="none" stroke="#22c55e" stroke-width="11"
+                      stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-val" id="calRemain">2500</div>
+              <div class="ring-lbl" id="calSub">còn lại</div>
+            </div>
+          </div>
+          <div>
+            <div class="macro-item">
+              <div class="macro-head"><span>Protein</span><strong id="proTxt">0 / 185g</strong></div>
+              <div class="bar-bg"><div id="proBar" class="bar-fill" style="width:0%;background:#22c55e"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-head"><span>Carb</span><strong id="carbTxt">0 / 245g</strong></div>
+              <div class="bar-bg"><div id="carbBar" class="bar-fill" style="width:0%;background:#38bdf8"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-head"><span>Fat</span><strong id="fatTxt">0 / 85g</strong></div>
+              <div class="bar-bg"><div id="fatBar" class="bar-fill" style="width:0%;background:#f59e0b"></div></div>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+              Đã nạp: <strong style="color:var(--text)" id="calEaten">0</strong> / <span id="calTarget">2500</span> kcal
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Water Tracker -->
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong>💧 Nước uống hằng ngày</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="waterTxt">0 / 3.500 ml</div>
+          </div>
+          <span class="badge badge-blue" id="waterPct">0%</span>
+        </div>
+        <div class="bar-bg" style="margin-top:8px;"><div id="waterBar" class="bar-fill" style="width:0%;background:#38bdf8"></div></div>
+        <div class="water-controls">
+          <button class="btn btn-blue btn-sm" style="flex:1" onclick="addWater(250)">+250ml</button>
+          <button class="btn btn-blue btn-sm" style="flex:1" onclick="addWater(500)">+500ml</button>
+          <button class="btn btn-sm" onclick="addWater(-250)">-250</button>
+        </div>
+      </div>
+
+      <!-- 4 Meals -->
+      <div id="mealsContainer"></div>
+    </div>
+
+    <!-- TAB 2: LỊCH TẬP & TRỰC -->
+    <div id="tab-schedule" class="tab-pane">
+      <div class="card">
+        <div class="row">
+          <strong>📅 Chu kỳ tuần đang chọn</strong>
+          <span id="cycleBadge" class="badge badge-purple">Mẫu A</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+          Xoay vòng 3 tuần: <strong>2-5-CN → 4-7 → 3-6</strong> (Trực 18h–22h). Giờ làm: 08h–17h.
+        </div>
+      </div>
+      <div id="weekScheduleList"></div>
+
+      <div class="card">
+        <strong style="font-size:15px;">🏋️ Giáo án chi tiết 4 buổi Gym</strong>
+        <div style="font-size:12px;color:#fca5a5;margin:6px 0 10px;">
+          ⚠️ Quy tắc khớp gối: Đau 0–2/10 tập bình thường; 3/10 giảm tạ; ≥ 4/10 dừng bài chân ngay.
+        </div>
+        <div class="phase-pills" style="margin-bottom:10px;">
+          <button class="pill active" onclick="renderWorkoutDetail(0, this)">Upper A</button>
+          <button class="pill" onclick="renderWorkoutDetail(1, this)">Lower Rehab</button>
+          <button class="pill" onclick="renderWorkoutDetail(2, this)">Upper B</button>
+          <button class="pill" onclick="renderWorkoutDetail(3, this)">Full Body</button>
+        </div>
+        <div id="workoutExercises"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: KHO MÓN -->
+    <div id="tab-foods" class="tab-pane">
+      <div class="card">
+        <strong style="font-size:15px;">➕ Thêm món mới vào kho cá nhân</strong>
+        <div style="margin-top:10px;">
+          <input id="newFoodName" class="input" placeholder="Tên món (VD: Cơm tấm sườn nạc + trứng)" />
+          <div class="grid-4">
+            <input id="newFoodCal" class="input" type="number" placeholder="Kcal" />
+            <input id="newFoodPro" class="input" type="number" placeholder="Pro (g)" />
+            <input id="newFoodCarb" class="input" type="number" placeholder="Carb" />
+            <input id="newFoodFat" class="input" type="number" placeholder="Fat" />
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveCustomFood()">Lưu vào Kho Món</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <strong>🍜 Kho món Việt & Món của bạn</strong>
+        </div>
+        <input id="foodSearch" class="input" placeholder="Tìm món ăn..." oninput="renderFoodBank()" />
+        <div id="foodBankList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DỮ LIỆU & ĐỒNG BỘ -->
+    <div id="tab-data" class="tab-pane">
+      <div class="card">
+        <strong style="font-size:15px;">📋 Gửi tổng kết cho Gemini / Google Sheets</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px;">
+          Sao chép nhanh nhật ký ngày đang chọn để dán vào Gemini cập nhật lên bảng Google Sheets 2027.
+        </p>
+        <button class="btn btn-primary" style="width:100%" onclick="copyDaySummary()">📋 Copy nhật ký ngày này</button>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:15px;">💾 Sao lưu & Khôi phục JSON (Tương thích calo4bua)</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px;">
+          Xuất hoặc nhập file <code>calo-4-bua-YYYY-MM-DD.json</code> (định dạng v1 tương thích hoàn toàn với bản Claude).
+        </p>
+        <div class="grid-2">
+          <button class="btn btn-blue" onclick="exportJSON()">⬇️ Xuất file JSON</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()">⬆️ Nhập file JSON</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      </div>
+
+      <div class="card">
+        <strong style="font-size:15px;">🗑️ Quản lý dữ liệu ngày này</strong>
+        <div style="margin-top:10px;">
+          <button class="btn btn-danger" style="width:100%" onclick="resetCurrentDay()">Xóa sạch bữa ăn & nước ngày đang chọn</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL THÊM MÓN / CHỤP ẢNH -->
+  <div class="modal-bg" id="addModal">
+    <div class="modal">
+      <div class="row" style="margin-bottom:10px;">
+        <strong id="modalTitle" style="font-size:16px;">Thêm món vào Bữa 1</strong>
+        <button class="btn btn-sm" onclick="closeModal()">✕ Đóng</button>
+      </div>
+
+      <!-- Camera / Photo helper -->
+      <div style="background:#0f172a;border:1px dashed rgba(56,189,248,0.45);border-radius:12px;padding:10px;margin-bottom:12px;">
+        <div class="row">
+          <span style="font-size:12.5px;color:#7dd3fc;">📸 Chụp ảnh món ăn (gửi Gemini đo calo)</span>
+          <button class="btn btn-blue btn-sm" onclick="document.getElementById('mealPhotoInput').click()">Mở Camera</button>
+        </div>
+        <input type="file" id="mealPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto(event)" />
+        <img id="photoPreview" class="photo-preview" alt="Xem trước món ăn" />
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Nhập nhanh món ăn:</div>
+      <input id="mName" class="input" placeholder="Tên món ăn..." />
+      <div class="grid-4">
+        <input id="mCal" class="input" type="number" placeholder="Kcal" />
+        <input id="mPro" class="input" type="number" placeholder="Pro" />
+        <input id="mCarb" class="input" type="number" placeholder="Carb" />
+        <input id="mFat" class="input" type="number" placeholder="Fat" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:14px;" onclick="submitManualMeal()">Thêm vào bữa</button>
+
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Hoặc chạm 1 lần từ Kho Món:</div>
+      <div id="modalQuickList"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('today', this)"><span class="ic">🥗</span>Hôm nay</button>
+    <button class="nav-btn" onclick="switchTab('schedule', this)"><span class="ic">🏋️</span>Lịch Tập</button>
+    <button class="nav-btn" onclick="switchTab('foods', this)"><span class="ic">🍜</span>Kho Món</button>
+    <button class="nav-btn" onclick="switchTab('data', this)"><span class="ic">💾</span>Dữ liệu</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "calo4bua_v1_data";
+    const PHASES = {
+      phase1: { label: "Siết 1 (110→104kg)", cal: 2500, pro: 185, carb: 245, fat: 85, water: 3500 },
+      phase2: { label: "Siết 2 (104→98kg)",  cal: 2400, pro: 185, carb: 225, fat: 82, water: 3500 },
+      phase3: { label: "Siết 3 (98→90kg)",   cal: 2350, pro: 180, carb: 215, fat: 80, water: 3500 },
+      cheat:  { label: "Cheat Day Chủ Nhật", cal: 3150, pro: 170, carb: 360, fat: 100, water: 3500 }
+    };
+
+    const MEAL_META = [
+      { id: 1, name: "Bữa 1: Bữa Sáng", time: "07h00 – 08h00", targetCal: 650, targetPro: 50 },
+      { id: 2, name: "Bữa 2: Bữa Trưa", time: "11h45 – 12h45", targetCal: 750, targetPro: 55 },
+      { id: 3, name: "Bữa 3: Bữa Xế (Trước tập/trực)", time: "16h30 – 17h15", targetCal: 450, targetPro: 35 },
+      { id: 4, name: "Bữa 4: Bữa Tối (Sau tập/trực)", time: "20h15 hoặc 22h05", targetCal: 650, targetPro: 45 }
+    ];
+
+    const DEFAULT_FOODS = [
+      { name: "Phở bò tái nạm nhiều thịt + 2 trứng", cal: 650, pro: 52, carb: 64, fat: 20 },
+      { name: "Bún bò Huế (nhiều bắp bò, bỏ giò mỡ)", cal: 580, pro: 42, carb: 62, fat: 16 },
+      { name: "Bánh mì ức gà áp chảo + 2 trứng ốp la", cal: 640, pro: 50, carb: 65, fat: 19 },
+      { name: "Yến mạch qua đêm + 1.5 muỗng Whey + chuối", cal: 630, pro: 48, carb: 76, fat: 14 },
+      { name: "Cơm tấm sườn cốt lết bỏ mỡ + trứng ốp la", cal: 760, pro: 54, carb: 82, fat: 23 },
+      { name: "Cơm (1.25 chén) + 220g cá hồi/cá basa + rau", cal: 740, pro: 55, carb: 75, fat: 24 },
+      { name: "Cơm (1.25 chén) + 220g bò xào bông cải", cal: 730, pro: 56, carb: 76, fat: 21 },
+      { name: "Cơm (1 chén) + 200g ức gà áp chảo + rau", cal: 610, pro: 52, carb: 58, fat: 16 },
+      { name: "1.5 muỗng Whey Protein + 1 quả chuối", cal: 285, pro: 37, carb: 30, fat: 2 },
+      { name: "150g khoai lang luộc + 120g ức gà luộc", cal: 330, pro: 36, carb: 36, fat: 4 },
+      { name: "2 quả trứng gà nguyên quả luộc/ốp la", cal: 145, pro: 12, carb: 1, fat: 10 },
+      { name: "3 lòng trắng trứng gà", cal: 48, pro: 12, carb: 0, fat: 0 },
+      { name: "1 hộp sữa chua Hy Lạp không đường (150g)", cal: 110, pro: 15, carb: 6, fat: 2 },
+      { name: "Cà phê sữa/muối giảm 50% ngọt", cal: 110, pro: 2, carb: 16, fat: 4 }
+    ];
+
+    const WORKOUTS = [
+      {
+        title: "Buổi 1 – Upper Body A",
+        items: [
+          "Chest Press Machine — 3–4 x 10–15 (RPE 5–7)",
+          "Lat Pulldown — 3–4 x 10–15 (RPE 5–7)",
+          "Seated Cable Row — 3–4 x 10–12 (RPE 6–7)",
+          "Dumbbell Shoulder Press (ngồi) — 3 x 10–12",
+          "Cable Face Pull — 3 x 12–15",
+          "Rope Triceps Pushdown (từ tuần 5) — 3 x 12",
+          "Plank — 3 x 30–45s",
+          "Cardio Bike — 15–25 phút"
+        ]
+      },
+      {
+        title: "Buổi 2 – Lower Body Rehab Strength (Bảo vệ gối)",
+        items: [
+          "Glute Bridge — 3–4 x 12–15",
+          "Box Squat cao — 3–4 x 10–12 (không squat quá sâu)",
+          "Leg Press biên độ vừa — 3–4 x 10–12 (không khóa gối)",
+          "Romanian Deadlift (tạ đơn) — 3–4 x 10–12",
+          "Hamstring Curl — 3 x 12–15 (kiểm soát chậm)",
+          "Step-up bục thấp (10–20cm) — 2–3 x 10 mỗi chân",
+          "Standing Calf Raise — 3–4 x 12–15",
+          "Terminal Knee Extension (dây) — 3 x 15 mỗi chân",
+          "Single-leg Balance — 3 x 20–30s mỗi chân"
+        ]
+      },
+      {
+        title: "Buổi 3 – Upper Body B",
+        items: [
+          "Incline Dumbbell Press — 3–4 x 8–12",
+          "Assisted Pull-up / Lat Pulldown — 3–4 x 10–12",
+          "Machine Row — 3–4 x 10–12",
+          "Lateral Raise — 3 x 12–15",
+          "Rear Delt Machine — 3 x 12–15",
+          "Cable Crunches — 3 x 12",
+          "Farmer Carry — 3 x 20–30m",
+          "Incline Walking LISS — 20–30 phút"
+        ]
+      },
+      {
+        title: "Buổi 4 – Full Body + Core (Sáng Chủ Nhật)",
+        items: [
+          "Goblet Squat to Box — 3–4 x 10",
+          "Dumbbell Bench Press — 3–4 x 10–12",
+          "Cable Row — 3–4 x 10–12",
+          "Hip Thrust Machine / Glute Bridge — 3–4 x 10–12",
+          "Hamstring Curl — 3 x 12–15",
+          "Pallof Press — 3 x 12 mỗi bên",
+          "Dead Bug — 3 x 10–12 mỗi bên",
+          "Cardio Bike — 25–35 phút"
+        ]
+      }
+    ];
+
+    const SEED_DATA = {"app": "calo4bua", "version": 1, "settings": {"foods": {"imy9ur4w071b0z": {"name": "Trứng", "cal": 48, "pro": 12, "carb": 0, "fat": 0}}}, "days": {"2026-12-30": {"date": "2026-12-30", "phase": "phase1", "items": {"imy9uqwebwgv380": {"name": "Phở bò tái nạm nhiều thịt + 2 trứng", "meal": 1, "cal": 650, "pro": 52, "carb": 64, "fat": 20, "at": 1798618048643}, "imy9uqxcojd5zb0": {"name": "Bún bò", "meal": 2, "cal": 220, "pro": 4, "carb": 50, "fat": 0.4, "at": 1798618049880}, "imy9ur4w231egc0": {"name": "Trứng", "meal": 3, "cal": 48, "pro": 12, "carb": 0, "fat": 0, "at": 1798618059650}}, "water": 500}}};
+
+    let state = loadState();
+    let currentDate = getTodayStr();
+    // If today has no items and seed date 2026-12-30 exists, default to today anyway (user can switch)
+    let activeMealId = 1;
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.days) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(SEED_DATA));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 1800);
+    }
+
+    // Calculate 3-week militia duty & workout schedule for any date string YYYY-MM-DD
+    // Anchor: Mon 2026-11-30 = Cycle 0 (Mẫu C: Trực T2, T5, CN)
+    // Cycle 1 = Mẫu A (Trực T4, T7) -> Week of 2026-12-28 (Tuần 01/2027)
+    // Cycle 2 = Mẫu B (Trực T3, T6) -> Week of 2027-01-04 (Tuần 02/2027)
+    function getPlanForDate(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const anchor = new Date(Date.UTC(2026, 10, 30)); // Mon Nov 30, 2026
+      const diffDays = Math.floor((dt - anchor) / 86400000);
+      const weekIdx = Math.floor(diffDays / 7);
+      const cycle = ((weekIdx % 3) + 3) % 3; // 0=C (2-5-CN), 1=A (4-7), 2=B (3-6)
+      const jsDow = dt.getUTCDay(); // 0=Sun, 1=Mon..6=Sat
+      const monIdx = (jsDow + 6) % 7; // 0=Mon..6=Sun
+
+      const plans = {
+        1: { // Mẫu A: Trực T4, T7
+          name: "Mẫu A (Trực T4, T7)",
+          days: [
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body A", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: false, workout: "🏋️ Gym 18h30: Lower Body Rehab", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: true,  workout: "🛡️ TRỰC DÂN QUÂN (18h–22h)", mealNote: "Ăn Bữa 3 trước 17h15, sau 22h ăn nhẹ" },
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body B", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: false, workout: "🏊 Bơi lội 18h00 (30–45p)", mealNote: "Ăn Bữa 4 sau bơi (~19h15)" },
+            { duty: true,  workout: "🏃 Sáng 07h30 Chạy nhẹ | 🛡️ Tối Trực", mealNote: "Ăn Bữa 3 trước 17h15" },
+            { duty: false, workout: "🏋️ Sáng 08h30: Full Body + Core", mealNote: "🍕 CHEAT DAY có kiểm soát (~3.150 kcal)", cheat: true }
+          ]
+        },
+        2: { // Mẫu B: Trực T3, T6
+          name: "Mẫu B (Trực T3, T6)",
+          days: [
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body A", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: true,  workout: "🛡️ TRỰC DÂN QUÂN (18h–22h)", mealNote: "Ăn Bữa 3 trước 17h15, sau 22h ăn nhẹ" },
+            { duty: false, workout: "🏋️ Gym 18h30: Lower Body Rehab", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body B", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: true,  workout: "🛡️ TRỰC DÂN QUÂN (18h–22h)", mealNote: "Ăn Bữa 3 trước 17h15, sau 22h ăn nhẹ" },
+            { duty: false, workout: "🏃 Sáng 07h30 Chạy nhẹ | 🏊 Tối 18h Bơi", mealNote: "Ăn Bữa 4 sau bơi (~19h15)" },
+            { duty: false, workout: "🏋️ Sáng 08h30: Full Body + Core", mealNote: "🍕 CHEAT DAY có kiểm soát (~3.150 kcal)", cheat: true }
+          ]
+        },
+        0: { // Mẫu C: Trực T2, T5, CN
+          name: "Mẫu C (Trực T2, T5, CN)",
+          days: [
+            { duty: true,  workout: "🛡️ TRỰC DÂN QUÂN (18h–22h)", mealNote: "Ăn Bữa 3 trước 17h15, sau 22h ăn nhẹ" },
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body A", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: false, workout: "🏋️ Gym 18h30: Lower Body Rehab", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: true,  workout: "🛡️ TRỰC DÂN QUÂN (18h–22h)", mealNote: "Ăn Bữa 3 trước 17h15, sau 22h ăn nhẹ" },
+            { duty: false, workout: "🏋️ Gym 18h30: Upper Body B", mealNote: "Ăn Bữa 4 sau tập (~20h15)" },
+            { duty: false, workout: "🏃 Sáng 07h30 Chạy nhẹ | 🏊 Tối 18h Bơi", mealNote: "Ăn Bữa 4 sau bơi (~19h15)" },
+            { duty: true,  workout: "🏋️ Sáng 08h30 Full Body | 🛡️ Tối Trực", mealNote: "🍕 CHEAT DAY (ăn chính buổi trưa, tối trực 18h–22h)", cheat: true }
+          ]
+        }
+      };
+      return { cycleName: plans[cycle].name, today: plans[cycle].days[monIdx], weekDays: plans[cycle].days, monIdx, dt };
+    }
+
+    function ensureDay(dateStr) {
+      if (!state.days[dateStr]) {
+        const info = getPlanForDate(dateStr);
+        state.days[dateStr] = {
+          date: dateStr,
+          phase: info.today.cheat ? "cheat" : "phase1",
+          items: {},
+          water: 0
+        };
+      }
+      return state.days[dateStr];
+    }
+
+    function genId() {
+      return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function renderAll() {
+      document.getElementById("datePicker").value = currentDate;
+      const day = ensureDay(currentDate);
+      const phaseCfg = PHASES[day.phase] || PHASES.phase1;
+      const planInfo = getPlanForDate(currentDate);
+
+      // 1. Day Status Banner
+      const statusCard = document.getElementById("dayStatusCard");
+      const badgeCls = planInfo.today.duty ? "badge-red" : (planInfo.today.cheat ? "badge-purple" : "badge-green");
+      statusCard.innerHTML = `
+        <div class="row">
+          <span class="badge ${badgeCls}">${planInfo.cycleName}</span>
+          <span style="font-size:12px;color:var(--muted);">Giờ làm: 08h–17h</span>
+        </div>
+        <div style="font-size:15px;font-weight:700;margin-top:8px;">${planInfo.today.workout}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">🍽 ${planInfo.today.mealNote}</div>
+      `;
+
+      // 2. Phase Pills
+      document.getElementById("phaseBadge").textContent = phaseCfg.label;
+      document.querySelectorAll(".phase-pills .pill[data-phase]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.phase === day.phase);
+      });
+
+      // 3. Totals
+      const itemsArr = Object.entries(day.items || {}).map(([id, obj]) => ({ id, ...obj }));
+      let tCal = 0, tPro = 0, tCarb = 0, tFat = 0;
+      itemsArr.forEach(it => {
+        tCal += Number(it.cal || 0);
+        tPro += Number(it.pro || 0);
+        tCarb += Number(it.carb || 0);
+        tFat += Number(it.fat || 0);
+      });
+
+      const remain = Math.round(phaseCfg.cal - tCal);
+      document.getElementById("calRemain").textContent = Math.abs(remain);
+      document.getElementById("calSub").textContent = remain >= 0 ? "kcal còn lại" : "kcal vượt mức";
+      document.getElementById("calRemain").style.color = remain >= 0 ? "#f8fafc" : "#f87171";
+      document.getElementById("calEaten").textContent = Math.round(tCal);
+      document.getElementById("calTarget").textContent = phaseCfg.cal;
+
+      const pct = Math.min(1, tCal / phaseCfg.cal);
+      const circ = 314.16;
+      const ring = document.getElementById("ringCircle");
+      ring.style.strokeDashoffset = circ * (1 - pct);
+      ring.style.stroke = remain < 0 ? "#ef4444" : "#22c55e";
+
+      document.getElementById("proTxt").textContent = `${Math.round(tPro)} / ${phaseCfg.pro}g`;
+      document.getElementById("carbTxt").textContent = `${Math.round(tCarb)} / ${phaseCfg.carb}g`;
+      document.getElementById("fatTxt").textContent = `${Math.round(tFat)} / ${phaseCfg.fat}g`;
+      document.getElementById("proBar").style.width = `${Math.min(100, (tPro / phaseCfg.pro) * 100)}%`;
+      document.getElementById("carbBar").style.width = `${Math.min(100, (tCarb / phaseCfg.carb) * 100)}%`;
+      document.getElementById("fatBar").style.width = `${Math.min(100, (tFat / phaseCfg.fat) * 100)}%`;
+
+      // 4. Water
+      const w = Number(day.water || 0);
+      const wPct = Math.round((w / phaseCfg.water) * 100);
+      document.getElementById("waterTxt").textContent = `${w.toLocaleString("vi-VN")} / ${phaseCfg.water.toLocaleString("vi-VN")} ml`;
+      document.getElementById("waterPct").textContent = `${wPct}%`;
+      document.getElementById("waterBar").style.width = `${Math.min(100, wPct)}%`;
+
+      // 5. Render 4 Meals
+      const mealsEl = document.getElementById("mealsContainer");
+      mealsEl.innerHTML = MEAL_META.map(m => {
+        const mItems = itemsArr.filter(it => Number(it.meal) === m.id);
+        const mCal = Math.round(mItems.reduce((s, x) => s + Number(x.cal || 0), 0));
+        const mPro = Math.round(mItems.reduce((s, x) => s + Number(x.pro || 0), 0));
+        const rowsHtml = mItems.length
+          ? mItems.map(it => `
+              <div class="food-row">
+                <div>
+                  <div class="food-name">${escapeHtml(it.name)}</div>
+                  <div class="food-meta">${Math.round(it.cal)} kcal • P ${it.pro}g • C ${it.carb}g • F ${it.fat}g</div>
+                </div>
+                <button class="del-btn" onclick="deleteMealItem('${it.id}')">✕</button>
+              </div>
+            `).join("")
+          : `<div style="font-size:12px;color:var(--muted);padding:6px 0 2px;">Chưa ghi nhận món nào</div>`;
+
+        return `
+          <div class="card">
+            <div class="meal-header">
+              <div>
+                <div class="meal-title">${m.name}</div>
+                <div class="meal-sub">${m.time} • Mục tiêu: ~${m.targetCal} kcal (${m.targetPro}g P)</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:14px;font-weight:700;color:#86efac;">${mCal} kcal</div>
+                <div style="font-size:11px;color:var(--muted);">${mPro}g Pro</div>
+              </div>
+            </div>
+            ${rowsHtml}
+            <div style="margin-top:10px;">
+              <button class="btn btn-sm" style="width:100%;" onclick="openModal(${m.id})">➕ Thêm món / 📸 Chụp ảnh</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderScheduleTab(planInfo);
+      renderFoodBank();
+    }
+
+    function renderScheduleTab(planInfo) {
+      document.getElementById("cycleBadge").textContent = planInfo.cycleName;
+      const dowNames = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+      const monDate = new Date(planInfo.dt.getTime() - planInfo.monIdx * 86400000);
+      document.getElementById("weekScheduleList").innerHTML = planInfo.weekDays.map((dObj, i) => {
+        const cur = new Date(monDate.getTime() + i * 86400000);
+        const lblDate = `${String(cur.getUTCDate()).padStart(2,"0")}/${String(cur.getUTCMonth()+1).padStart(2,"0")}`;
+        const isToday = i === planInfo.monIdx;
+        return `
+          <div class="sched-day ${isToday ? 'today' : ''}">
+            <div class="row">
+              <strong>${dowNames[i]} (${lblDate}) ${isToday ? '• Đang chọn' : ''}</strong>
+              ${dObj.duty ? '<span class="badge badge-red">Trực tối</span>' : (dObj.cheat ? '<span class="badge badge-purple">Cheat CN</span>' : '<span class="badge badge-green">Ngày siết</span>')}
+            </div>
+            <div style="font-size:13.5px;font-weight:600;margin-top:5px;">${dObj.workout}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">🍽 ${dObj.mealNote}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderWorkoutDetail(idx, btnEl) {
+      if (btnEl) {
+        btnEl.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      const w = WORKOUTS[idx];
+      document.getElementById("workoutExercises").innerHTML = `
+        <div style="font-size:14px;font-weight:700;color:#86efac;margin-bottom:6px;">${w.title}</div>
+        ${w.items.map((ex, i) => `<div class="ex-row">${i + 1}. ${ex}</div>`).join("")}
+      `;
+    }
+
+    function getAllFoods() {
+      const custom = Object.entries((state.settings && state.settings.foods) || {}).map(([id, f]) => ({ id, custom: true, ...f }));
+      return [...custom, ...DEFAULT_FOODS];
+    }
+
+    function renderFoodBank() {
+      const q = (document.getElementById("foodSearch")?.value || "").toLowerCase().trim();
+      const foods = getAllFoods().filter(f => f.name.toLowerCase().includes(q));
+      const html = foods.map((f, idx) => `
+        <div class="food-row">
+          <div>
+            <div class="food-name">${escapeHtml(f.name)} ${f.custom ? '<span class="badge badge-blue" style="font-size:10px;padding:2px 6px;">Của bạn</span>' : ''}</div>
+            <div class="food-meta">${f.cal} kcal • P ${f.pro}g • C ${f.carb}g • F ${f.fat}g</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-sm btn-primary" onclick="quickAddFromBank(${idx})">+ Bữa</button>
+            ${f.custom ? `<button class="del-btn" onclick="deleteCustomFood('${f.id}')">✕</button>` : ''}
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("foodBankList").innerHTML = html || `<div style="color:var(--muted);font-size:13px;">Không tìm thấy món.</div>`;
+    }
+
+    function quickAddFromBank(idx) {
+      const q = (document.getElementById("foodSearch")?.value || "").toLowerCase().trim();
+      const foods = getAllFoods().filter(f => f.name.toLowerCase().includes(q));
+      const f = foods[idx];
+      if (!f) return;
+      const mealChoice = prompt("Thêm vào bữa mấy? (Nhập 1 = Sáng, 2 = Trưa, 3 = Xế, 4 = Tối)", "1");
+      const mId = Number(mealChoice);
+      if (mId >= 1 && mId <= 4) {
+        addFoodItem(mId, f.name, f.cal, f.pro, f.carb, f.fat);
+      }
+    }
+
+    function saveCustomFood() {
+      const name = document.getElementById("newFoodName").value.trim();
+      const cal = Number(document.getElementById("newFoodCal").value || 0);
+      const pro = Number(document.getElementById("newFoodPro").value || 0);
+      const carb = Number(document.getElementById("newFoodCarb").value || 0);
+      const fat = Number(document.getElementById("newFoodFat").value || 0);
+      if (!name) return showToast("Nhập tên món trước!");
+      if (!state.settings) state.settings = { foods: {} };
+      if (!state.settings.foods) state.settings.foods = {};
+      state.settings.foods[genId()] = { name, cal, pro, carb, fat };
+      saveState();
+      document.getElementById("newFoodName").value = "";
+      document.getElementById("newFoodCal").value = "";
+      document.getElementById("newFoodPro").value = "";
+      document.getElementById("newFoodCarb").value = "";
+      document.getElementById("newFoodFat").value = "";
+      renderFoodBank();
+      showToast("Đã lưu vào Kho Món!");
+    }
+
+    function deleteCustomFood(id) {
+      if (state.settings && state.settings.foods) {
+        delete state.settings.foods[id];
+        saveState();
+        renderFoodBank();
+      }
+    }
+
+    function openModal(mealId) {
+      activeMealId = mealId;
+      const meta = MEAL_META.find(x => x.id === mealId);
+      document.getElementById("modalTitle").textContent = `Thêm món vào ${meta.name}`;
+      document.getElementById("photoPreview").style.display = "none";
+      const foods = getAllFoods();
+      document.getElementById("modalQuickList").innerHTML = foods.map((f, idx) => `
+        <div class="food-row">
+          <div>
+            <div class="food-name">${escapeHtml(f.name)}</div>
+            <div class="food-meta">${f.cal} kcal • P ${f.pro}g • C ${f.carb}g • F ${f.fat}g</div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="addFromModalQuick(${idx})">+ Thêm</button>
+        </div>
+      `).join("");
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("addModal").classList.remove("open");
+    }
+
+    function previewPhoto(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const img = document.getElementById("photoPreview");
+      img.src = URL.createObjectURL(file);
+      img.style.display = "block";
+      showToast("Đã chụp! Gửi ảnh vào Gemini để đo calo chính xác.");
+    }
+
+    function addFromModalQuick(idx) {
+      const f = getAllFoods()[idx];
+      if (!f) return;
+      addFoodItem(activeMealId, f.name, f.cal, f.pro, f.carb, f.fat);
+      closeModal();
+    }
+
+    function submitManualMeal() {
+      const name = document.getElementById("mName").value.trim();
+      const cal = Number(document.getElementById("mCal").value || 0);
+      const pro = Number(document.getElementById("mPro").value || 0);
+      const carb = Number(document.getElementById("mCarb").value || 0);
+      const fat = Number(document.getElementById("mFat").value || 0);
+      if (!name) return showToast("Nhập tên món ăn!");
+      addFoodItem(activeMealId, name, cal, pro, carb, fat);
+      document.getElementById("mName").value = "";
+      document.getElementById("mCal").value = "";
+      document.getElementById("mPro").value = "";
+      document.getElementById("mCarb").value = "";
+      document.getElementById("mFat").value = "";
+      closeModal();
+    }
+
+    function addFoodItem(meal, name, cal, pro, carb, fat) {
+      const day = ensureDay(currentDate);
+      day.items[genId()] = { name, meal, cal, pro, carb, fat, at: Date.now() };
+      saveState();
+      renderAll();
+      showToast("Đã thêm món!");
+    }
+
+    function deleteMealItem(id) {
+      const day = ensureDay(currentDate);
+      delete day.items[id];
+      saveState();
+      renderAll();
+    }
+
+    function setPhase(phase) {
+      const day = ensureDay(currentDate);
+      day.phase = phase;
+      saveState();
+      renderAll();
+    }
+
+    function addWater(ml) {
+      const day = ensureDay(currentDate);
+      day.water = Math.max(0, Number(day.water || 0) + ml);
+      saveState();
+      renderAll();
+    }
+
+    function onDateChange(val) {
+      if (!val) return;
+      currentDate = val;
+      renderAll();
+    }
+
+    function shiftDate(delta) {
+      const [y, m, d] = currentDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + delta));
+      currentDate = dt.toISOString().slice(0, 10);
+      renderAll();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function copyDaySummary() {
+      const day = ensureDay(currentDate);
+      const items = Object.values(day.items || {});
+      let tCal = 0, tPro = 0, tCarb = 0, tFat = 0;
+      const lines = items.map(it => {
+        tCal += Number(it.cal || 0); tPro += Number(it.pro || 0);
+        tCarb += Number(it.carb || 0); tFat += Number(it.fat || 0);
+        return `- Bữa ${it.meal}: ${it.name} (${it.cal} kcal | P ${it.pro}g | C ${it.carb}g | F ${it.fat}g)`;
+      });
+      const text = `Cập nhật Nhật Ký Calo ngày ${currentDate} lên Google Sheet 2027:\n${lines.join("\n")}\nTổng: ${Math.round(tCal)} kcal | P ${Math.round(tPro)}g | C ${Math.round(tCarb)}g | F ${Math.round(tFat)}g | Nước: ${day.water || 0}ml`;
+      navigator.clipboard?.writeText(text).then(() => showToast("Đã copy nhật ký!"));
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `calo-4-bua-${currentDate}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất file JSON!");
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.days) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast("Đã khôi phục dữ liệu JSON!");
+          } else {
+            showToast("File JSON không đúng định dạng!");
+          }
+        } catch (e) { showToast("Lỗi đọc file JSON!"); }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetCurrentDay() {
+      if (!confirm(`Xóa toàn bộ bữa ăn và nước ngày ${currentDate}?`)) return;
+      const day = ensureDay(currentDate);
+      day.items = {};
+      day.water = 0;
+      saveState();
+      renderAll();
+      showToast("Đã làm mới ngày!");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // Init
+    renderWorkoutDetail(0);
+    renderAll();
+  </script>
+</body>
+</html>
