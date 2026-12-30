@@ -169,7 +169,25 @@
       padding: 8px 16px; border-radius: 999px; z-index: 90; display: none;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
-    .photo-preview { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; margin: 8px 0; display: none; }
+    .photo-preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin: 10px 0 0; display: none; }
+
+    /* AI đo calo */
+    .ai-box { background: #0f172a; border: 1px solid rgba(56,189,248,0.4); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+    .ai-box [hidden] { display: none !important; }
+    .ai-box .btn, .ai-key .btn { min-height: 44px; }
+    .ai-box .input, .ai-key .input { font-size: 16px; background: var(--card); margin-bottom: 0; }
+    .ai-stack { display: grid; gap: 10px; }
+    .ai-note { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .ai-err { font-size: 13px; color: #fca5a5; background: rgba(239,68,68,0.14); border-radius: 10px; padding: 9px 11px; line-height: 1.45; }
+    .ai-part { display: grid; grid-template-columns: 1fr 92px 36px; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
+    .ai-gram { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+    .ai-gram input { width: 100%; min-width: 0; height: 40px; text-align: center; font-size: 16px; font-weight: 600; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+    .ai-part .del-btn { min-height: 44px; padding: 0; }
+    .ai-total { background: var(--card); border-radius: 12px; padding: 12px; }
+    .ai-total b { font-size: 26px; font-weight: 800; }
+    .ai-check { display: flex; align-items: center; gap: 10px; font-size: 13.5px; min-height: 40px; }
+    .ai-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+    .ai-link { color: #7dd3fc; }
   </style>
 </head>
 <body>
@@ -313,6 +331,16 @@
 
     <!-- TAB 4: DỮ LIỆU & ĐỒNG BỘ -->
     <div id="tab-data" class="tab-pane">
+      <div class="card ai-key ai-stack">
+        <div class="row"><strong style="font-size:15px;">🤖 AI đo calo từ ảnh</strong><span id="keyBadge" class="badge badge-amber">Chưa có key</span></div>
+        <div class="ai-note">App gửi ảnh tới Gemini của Google để nhận diện. Lấy key miễn phí tại <a class="ai-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Key chỉ lưu trên máy này, không nằm trong file sao lưu. Đừng ghi key vào code trên GitHub.</div>
+        <input id="aiKeyInput" class="input" type="password" autocomplete="off" placeholder="Dán API key vào đây" aria-label="Gemini API key" />
+        <div class="grid-2">
+          <button class="btn btn-primary" onclick="saveKeyFrom('aiKeyInput')">Lưu và kiểm tra</button>
+          <button class="btn btn-danger" id="keyClear" onclick="clearKey()">Xóa key</button>
+        </div>
+      </div>
+
       <div class="card">
         <strong style="font-size:15px;">📋 Gửi tổng kết cho Gemini / Google Sheets</strong>
         <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px;">
@@ -350,14 +378,33 @@
         <button class="btn btn-sm" onclick="closeModal()">✕ Đóng</button>
       </div>
 
-      <!-- Camera / Photo helper -->
-      <div style="background:#0f172a;border:1px dashed rgba(56,189,248,0.45);border-radius:12px;padding:10px;margin-bottom:12px;">
-        <div class="row">
-          <span style="font-size:12.5px;color:#7dd3fc;">📸 Chụp ảnh món ăn (gửi Gemini đo calo)</span>
-          <button class="btn btn-blue btn-sm" onclick="document.getElementById('mealPhotoInput').click()">Mở Camera</button>
+      <!-- AI đo calo từ ảnh: chụp xong là app tự nhận diện -->
+      <div class="ai-box ai-stack">
+        <strong style="font-size:14px;color:#7dd3fc;">📸 Chụp món ăn, app tự đo calo</strong>
+        <div class="grid-2">
+          <label class="btn btn-blue">Chụp ảnh<input type="file" id="mealPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="onMealPhoto(event)" /></label>
+          <label class="btn">Chọn ảnh có sẵn<input type="file" id="mealPhotoPick" accept="image/*" style="display:none" onchange="onMealPhoto(event)" /></label>
         </div>
-        <input type="file" id="mealPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto(event)" />
-        <img id="photoPreview" class="photo-preview" alt="Xem trước món ăn" />
+        <img id="photoPreview" class="photo-preview" style="margin:0" alt="Ảnh món ăn vừa chụp" />
+        <div id="aiNeedKey" class="ai-stack" hidden>
+          <div class="ai-note">Cần Gemini API key (miễn phí) để nhận diện, chỉ nhập một lần. Lấy key tại <a class="ai-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+          <input id="aiKeyQuick" class="input" type="password" autocomplete="off" placeholder="Dán API key vào đây" aria-label="Gemini API key" />
+          <button class="btn btn-primary" onclick="saveKeyFrom('aiKeyQuick')">Lưu key</button>
+        </div>
+        <div id="aiAsk" class="ai-stack" hidden>
+          <input id="aiNote" class="input" maxlength="300" autocomplete="off" placeholder="Ghi chú: ít cơm, bỏ mỡ, 50% đường…" aria-label="Ghi chú cho AI" />
+          <button id="aiBtn" class="btn btn-blue" onclick="analyzePhoto()">Nhận diện lại</button>
+        </div>
+        <div id="aiErr" class="ai-err" role="alert" hidden></div>
+        <div id="aiResult" class="ai-stack" hidden>
+          <input id="aiName" class="input" maxlength="120" aria-label="Tên món" style="font-weight:700" />
+          <div id="aiParts"></div>
+          <div class="ai-total" id="aiTotal" aria-live="polite"></div>
+          <div class="ai-note" id="aiAdvice"></div>
+          <label class="ai-check"><input type="checkbox" id="aiKeep" />Lưu món này vào Kho Món</label>
+          <button class="btn btn-primary" id="aiAdd" onclick="addAiMeal()">Thêm vào bữa</button>
+        </div>
+        <div class="ai-note" id="aiHint">Chụp nghiêng khoảng 45°, thấy trọn món và có muỗng hoặc đũa bên cạnh để app đoán khối lượng sát hơn.</div>
       </div>
 
       <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Nhập nhanh món ăn:</div>
@@ -472,7 +519,7 @@
       }
     ];
 
-    const SEED_DATA = {"app": "calo4bua", "version": 1, "settings": {"foods": {"imy9ur4w071b0z": {"name": "Trứng", "cal": 48, "pro": 12, "carb": 0, "fat": 0}}}, "days": {"2026-12-30": {"date": "2026-12-30", "phase": "phase1", "items": {"imy9uqwebwgv380": {"name": "Phở bò tái nạm nhiều thịt + 2 trứng", "meal": 1, "cal": 650, "pro": 52, "carb": 64, "fat": 20, "at": 1798618048643}, "imy9uqxcojd5zb0": {"name": "Bún bò", "meal": 2, "cal": 220, "pro": 4, "carb": 50, "fat": 0.4, "at": 1798618049880}, "imy9ur4w231egc0": {"name": "Trứng", "meal": 3, "cal": 48, "pro": 12, "carb": 0, "fat": 0, "at": 1798618059650}}, "water": 500}}};
+    const SEED_DATA = { app: "calo4bua", version: 1, settings: { foods: {} }, days: {} };
 
     let state = loadState();
     let currentDate = getTodayStr();
@@ -575,6 +622,7 @@
           water: 0
         };
       }
+      if (!state.days[dateStr].items) state.days[dateStr].items = {}; // file sao lưu có thể thiếu nhóm này
       return state.days[dateStr];
     }
 
@@ -785,7 +833,7 @@
       activeMealId = mealId;
       const meta = MEAL_META.find(x => x.id === mealId);
       document.getElementById("modalTitle").textContent = `Thêm món vào ${meta.name}`;
-      document.getElementById("photoPreview").style.display = "none";
+      resetAi();
       const foods = getAllFoods();
       document.getElementById("modalQuickList").innerHTML = foods.map((f, idx) => `
         <div class="food-row">
@@ -801,15 +849,247 @@
 
     function closeModal() {
       document.getElementById("addModal").classList.remove("open");
+      stopAi();
     }
 
-    function previewPhoto(ev) {
+    // ==================== AI ĐO CALO TỪ ẢNH ====================
+    const AI_KEY_STORE = "calo4bua_gemini_key"; // tách khỏi dữ liệu nhật ký nên không lọt vào file sao lưu
+    const AI_API = "https://generativelanguage.googleapis.com/v1beta/models";
+    const AI_MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.5-flash-lite"]; // lỗi model này thì thử model sau
+    const AI_ERR = {
+      key: "API key không đúng hoặc đã bị xóa. Hãy nhập lại key ở trên.",
+      denied: "Google từ chối key này. Hãy kiểm tra key có bật Gemini API và có cho phép trang web này không.",
+      quota: "Gemini đang hết lượt miễn phí hoặc bị gọi quá nhanh. Hãy thử lại sau ít phút.",
+      network: "Không gọi được Gemini. Hãy kiểm tra mạng rồi bấm Nhận diện lại.",
+      blocked: "Gemini không phân tích được ảnh này. Hãy thử ảnh khác.",
+      other: "Gemini chưa trả lời được. Hãy bấm Nhận diện lại."
+    };
+    let aiKey = "", aiImage = null, aiCtl = null, aiData = null;
+    try { aiKey = localStorage.getItem(AI_KEY_STORE) || ""; } catch (e) {}
+
+    const el = id => document.getElementById(id);
+    const r1 = v => Math.round(v * 10) / 10;
+    const safeNum = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+    function aiError(msg) { el("aiErr").textContent = msg || ""; el("aiErr").hidden = !msg; }
+
+    function stopAi() {
+      const c = aiCtl;
+      aiCtl = null;
+      if (c) c.abort();
+    }
+
+    function resetAi() {
+      stopAi();
+      aiImage = null; aiData = null;
+      el("photoPreview").style.display = "none";
+      el("aiNote").value = "";
+      el("aiKeep").checked = false;
+      ["aiNeedKey", "aiAsk", "aiResult"].forEach(id => { el(id).hidden = true; });
+      el("aiHint").hidden = false;
+      aiError("");
+    }
+
+    function renderKeyState() {
+      el("keyBadge").textContent = aiKey ? "Đã có key" : "Chưa có key";
+      el("keyBadge").className = "badge " + (aiKey ? "badge-green" : "badge-amber");
+      el("keyClear").disabled = !aiKey;
+    }
+
+    function clearKey() {
+      aiKey = "";
+      try { localStorage.removeItem(AI_KEY_STORE); } catch (e) {}
+      renderKeyState();
+      showToast("Đã xóa key khỏi máy này");
+    }
+
+    // Lưu key sau khi hỏi Google xem key có dùng được không (bước này không tốn lượt)
+    async function saveKeyFrom(inputId) {
+      const v = el(inputId).value.trim();
+      if (!v) return showToast("Dán API key trước!");
+      showToast("Đang kiểm tra key…");
+      let status = 0;
+      try { status = (await fetch(AI_API + "?pageSize=1", { headers: { "x-goog-api-key": v } })).status; } catch (e) {}
+      if (status === 400 || status === 401 || status === 403) {
+        const m = status === 403 ? AI_ERR.denied : "API key không đúng. Hãy chép lại đủ key từ Google AI Studio.";
+        if (inputId === "aiKeyQuick") aiError(m); else alert(m);
+        return;
+      }
+      aiKey = v;
+      el(inputId).value = "";
+      try { localStorage.setItem(AI_KEY_STORE, v); } catch (e) {}
+      renderKeyState();
+      showToast(status === 200 ? "Key dùng được, đã lưu!" : "Đã lưu key, chưa kiểm tra được vì mất mạng");
+      if (inputId === "aiKeyQuick") { el("aiNeedKey").hidden = true; aiError(""); if (aiImage) analyzePhoto(); }
+    }
+
+    // Nhận ảnh từ camera hoặc thư viện, thu nhỏ lại rồi tự nhận diện luôn
+    function onMealPhoto(ev) {
       const file = ev.target.files[0];
+      ev.target.value = "";
       if (!file) return;
-      const img = document.getElementById("photoPreview");
-      img.src = URL.createObjectURL(file);
-      img.style.display = "block";
-      showToast("Đã chụp! Gửi ảnh vào Gemini để đo calo chính xác.");
+      stopAi();
+      aiError(""); aiData = null; el("aiResult").hidden = true;
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.naturalWidth * k);
+        cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        const data = cv.toDataURL("image/jpeg", 0.85);
+        aiImage = data.split(",")[1];
+        el("photoPreview").src = data;
+        el("photoPreview").style.display = "block";
+        el("aiHint").hidden = true;
+        el("aiAsk").hidden = false;
+        analyzePhoto();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); aiError("Không đọc được ảnh này. Hãy thử ảnh khác."); };
+      img.src = url;
+    }
+
+    function aiPrompt() {
+      const day = ensureDay(currentDate), cfg = PHASES[day.phase] || PHASES.phase1;
+      const eaten = Object.values(day.items).reduce((s, x) => s + Number(x.cal || 0), 0);
+      const meta = MEAL_META.find(x => x.id === activeMealId), note = el("aiNote").value.trim();
+      const known = getAllFoods().slice(0, 40).map(f => `${f.name}: ${f.cal} kcal, đạm ${f.pro}, carb ${f.carb}, béo ${f.fat}`).join("\n");
+      return `Bạn là chuyên gia dinh dưỡng, rành món ăn Việt Nam. Hãy nhận diện món trong ảnh và ước lượng calo.
+Làm theo thứ tự:
+1. Liệt kê từng thành phần nhìn thấy (cơm, thịt, trứng, rau, nước dùng, nước chấm, đồ uống).
+2. Ước lượng số gam phần ăn được của từng thành phần. Dùng chén, đĩa, muỗng, đũa, bàn tay trong ảnh làm thước đo.
+3. Tính calo, đạm, carb, béo theo đúng số gam đó. Tính cả dầu mỡ khi nấu, da, mỡ và đường. Calo phải khớp với 4 x đạm + 4 x carb + 9 x béo (trừ đồ uống có cồn).
+4. Cho khoảng calo thấp nhất và cao nhất hợp lý của cả món. Ảnh khó đoán thì để khoảng rộng, confidence là "thap".
+${note ? `Ghi chú của người ăn, ưu tiên hơn những gì đoán từ ảnh: ${JSON.stringify(note)}\n` : ""}Bữa này định mức khoảng ${meta.targetCal} kcal và ${meta.targetPro}g đạm. Hôm nay đã ăn ${Math.round(eaten)}/${cfg.cal} kcal, đang giảm mỡ.
+Món người này hay ăn, chỉ dùng làm mốc khi ảnh đúng là món đó:
+${known}
+Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất và nên chỉnh gì cho bữa này. Nếu ảnh không có đồ ăn hay đồ uống thì "isFood" là false và "items" rỗng.`;
+    }
+
+    const AI_SCHEMA = {
+      type: "OBJECT",
+      properties: {
+        isFood: { type: "BOOLEAN" }, name: { type: "STRING" },
+        items: { type: "ARRAY", items: { type: "OBJECT",
+          properties: { name: { type: "STRING" }, grams: { type: "NUMBER" }, cal: { type: "NUMBER" }, pro: { type: "NUMBER" }, carb: { type: "NUMBER" }, fat: { type: "NUMBER" } },
+          required: ["name", "grams", "cal", "pro", "carb", "fat"] } },
+        calLow: { type: "NUMBER" }, calHigh: { type: "NUMBER" },
+        confidence: { type: "STRING", enum: ["cao", "vua", "thap"] }, advice: { type: "STRING" }
+      },
+      required: ["isFood", "name", "items", "calLow", "calHigh", "confidence", "advice"]
+    };
+
+    async function askGemini(signal) {
+      const body = JSON.stringify({
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: aiImage } }, { text: aiPrompt() }] }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: AI_SCHEMA }
+      });
+      let why = "other";
+      for (const model of AI_MODELS) {
+        let res;
+        try {
+          res = await fetch(`${AI_API}/${model}:generateContent`, { method: "POST", signal, body, headers: { "Content-Type": "application/json", "x-goog-api-key": aiKey } });
+        } catch (e) { throw { why: signal.aborted ? "stop" : "network" }; }
+        if (!res.ok) {
+          const t = await res.text().catch(() => "");
+          if (res.status === 401 || /API_KEY_INVALID|API key not valid/i.test(t)) throw { why: "key" };
+          if (res.status === 403) throw { why: "denied" };
+          if (res.status === 429) why = "quota";
+          continue;
+        }
+        let out;
+        try { out = await res.json(); } catch (e) { throw { why: signal.aborted ? "stop" : "network" }; }
+        const cand = (out.candidates || [])[0];
+        const text = (((cand || {}).content || {}).parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+        if (!text) {
+          if ((out.promptFeedback || {}).blockReason || /SAFETY|BLOCK|PROHIBITED/.test((cand || {}).finishReason || "")) throw { why: "blocked" };
+          continue;
+        }
+        try { return JSON.parse(text); } catch (e) { continue; }
+      }
+      throw { why };
+    }
+
+    async function analyzePhoto() {
+      if (aiCtl) { stopAi(); return; } // đang chạy thì nút này là nút dừng
+      if (!aiImage) return;
+      el("aiNeedKey").hidden = !!aiKey;
+      el("aiAsk").hidden = !aiKey;
+      if (!aiKey) return;
+      const ctl = aiCtl = new AbortController(), btn = el("aiBtn"), t0 = Date.now();
+      aiError(""); el("aiResult").hidden = true;
+      const tick = () => { if (aiCtl === ctl) btn.textContent = `Đang nhận diện ${Math.round((Date.now() - t0) / 1000)} giây, bấm để dừng`; };
+      tick();
+      const timer = setInterval(tick, 1000);
+      try {
+        const r = await askGemini(ctl.signal);
+        if (aiCtl !== ctl) return;
+        const parts = (Array.isArray(r.items) ? r.items : []).filter(x => x && x.name).slice(0, 20).map(x => ({
+          name: String(x.name).slice(0, 80), base: safeNum(x.grams, 3000) || 100, grams: safeNum(x.grams, 3000) || 100,
+          cal: safeNum(x.cal, 4000), pro: safeNum(x.pro, 400), carb: safeNum(x.carb, 600), fat: safeNum(x.fat, 400)
+        }));
+        if (r.isFood === false || !parts.length) { aiError("Không thấy món ăn trong ảnh. Hãy chụp lại gần và rõ hơn."); return; }
+        const sum = parts.reduce((s, p) => s + p.cal, 0);
+        aiData = { parts, low: sum ? Math.min(1, safeNum(r.calLow, 9000) / sum) || 0.8 : 1, high: sum ? Math.max(1, safeNum(r.calHigh, 9000) / sum) : 1, conf: r.confidence };
+        el("aiName").value = String(r.name || parts.map(p => p.name).join(" + ")).slice(0, 120);
+        el("aiAdvice").textContent = String(r.advice || "").slice(0, 400);
+        el("aiAdd").textContent = `Thêm vào Bữa ${activeMealId}`;
+        renderAiParts();
+        el("aiResult").hidden = false;
+      } catch (e) {
+        if (aiCtl === ctl) {
+          aiError(AI_ERR[e && e.why] || AI_ERR.other);
+          if (e && e.why === "key") el("aiNeedKey").hidden = false;
+        }
+      } finally {
+        clearInterval(timer);
+        if (aiCtl === ctl) aiCtl = null;
+        if (!aiCtl) btn.textContent = "Nhận diện lại";
+      }
+    }
+
+    // Sửa số gam thì calo và macro của phần đó đổi theo tỉ lệ
+    const partNow = p => { const k = p.grams / p.base; return { cal: p.cal * k, pro: p.pro * k, carb: p.carb * k, fat: p.fat * k }; };
+    const partMeta = p => { const n = partNow(p); return `${Math.round(n.cal)} kcal • P ${r1(n.pro)}g • C ${r1(n.carb)}g • F ${r1(n.fat)}g`; };
+    function aiSum() {
+      return aiData.parts.map(partNow).reduce((s, n) => ({ cal: s.cal + n.cal, pro: s.pro + n.pro, carb: s.carb + n.carb, fat: s.fat + n.fat }), { cal: 0, pro: 0, carb: 0, fat: 0 });
+    }
+    function renderAiParts() {
+      el("aiParts").innerHTML = aiData.parts.map((p, i) => `
+        <div class="ai-part">
+          <div><div class="food-name">${escapeHtml(p.name)}</div><div class="food-meta" id="aiMeta${i}">${partMeta(p)}</div></div>
+          <label class="ai-gram"><input type="text" inputmode="numeric" value="${Math.round(p.grams)}" oninput="setGram(${i}, this.value)" aria-label="Số gam ${escapeHtml(p.name)}" />g</label>
+          <button class="del-btn" onclick="dropPart(${i})" aria-label="Bỏ ${escapeHtml(p.name)}">✕</button>
+        </div>`).join("");
+      renderAiTotal();
+    }
+    function renderAiTotal() {
+      const s = aiSum(), c = { cao: "Khá chắc", vua: "Tương đối", thap: "Khó đoán" }[aiData.conf] || "Tương đối";
+      const cls = aiData.conf === "cao" ? "badge-green" : aiData.conf === "thap" ? "badge-red" : "badge-amber";
+      el("aiTotal").innerHTML = `
+        <div class="row"><div><b>${Math.round(s.cal)}</b> kcal</div><span class="badge ${cls}">${c}</span></div>
+        <div class="food-meta">P ${r1(s.pro)}g • C ${r1(s.carb)}g • F ${r1(s.fat)}g</div>
+        <div class="food-meta">Có thể từ ${Math.round(s.cal * aiData.low)} đến ${Math.round(s.cal * aiData.high)} kcal</div>`;
+      el("aiAdd").disabled = !aiData.parts.length;
+    }
+    function setGram(i, v) {
+      aiData.parts[i].grams = safeNum(String(v).replace(",", "."), 3000);
+      el("aiMeta" + i).textContent = partMeta(aiData.parts[i]);
+      renderAiTotal();
+    }
+    function dropPart(i) { aiData.parts.splice(i, 1); renderAiParts(); }
+
+    function addAiMeal() {
+      if (!aiData || !aiData.parts.length) return;
+      const s = aiSum(), name = el("aiName").value.trim() || "Món chụp ảnh";
+      const f = { name, cal: Math.round(s.cal), pro: r1(s.pro), carb: r1(s.carb), fat: r1(s.fat) };
+      if (el("aiKeep").checked) {
+        if (!state.settings) state.settings = {};
+        if (!state.settings.foods) state.settings.foods = {};
+        state.settings.foods[genId()] = f;
+      }
+      addFoodItem(activeMealId, f.name, f.cal, f.pro, f.carb, f.fat);
+      closeModal();
     }
 
     function addFromModalQuick(idx) {
@@ -943,6 +1223,7 @@
     }
 
     // Init
+    renderKeyState();
     renderWorkoutDetail(0);
     renderAll();
   </script>
