@@ -400,7 +400,7 @@
 
       <!-- AI đo calo từ ảnh: chụp xong là app tự nhận diện -->
       <div class="ai-box ai-stack">
-        <strong style="font-size:14px;color:#7dd3fc;">📸 Chụp món ăn, app tự đo calo</strong>
+        <strong id="aiTitle" style="font-size:14px;color:#7dd3fc;">📸 Chụp món ăn, app tự đo calo</strong>
         <div class="grid-2">
           <label class="btn btn-blue">Chụp ảnh<input type="file" id="mealPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="onMealPhoto(event)" /></label>
           <label class="btn">Chọn ảnh có sẵn<input type="file" id="mealPhotoPick" accept="image/*" style="display:none" onchange="onMealPhoto(event)" /></label>
@@ -452,7 +452,7 @@
 
   <script>
     // Số phiên bản: năm-tháng-ngày + số thứ tự. PHẢI TĂNG mỗi lần tải file mới lên GitHub thì máy khác mới nhận được báo.
-    const APP_VERSION = 2026123101;
+    const APP_VERSION = 2026123102;
     const STORAGE_KEY = "calo4bua_v1_data";
     const PHASES = {
       phase1: { label: "Siết 1 (110→104kg)", cal: 2500, pro: 185, carb: 245, fat: 85, water: 3500 },
@@ -461,10 +461,13 @@
       cheat:  { label: "Cheat Day Chủ Nhật", cal: 3150, pro: 170, carb: 360, fat: 100, water: 3500 }
     };
 
+    // Hiển thị theo đúng thứ tự dưới đây. Số id 1-4 giữ nguyên để nhật ký cũ không bị lệch bữa; 5 và 6 là thức uống.
     const MEAL_META = [
       { id: 1, name: "Bữa 1: Bữa Sáng", time: "07h00 – 08h00", targetCal: 650, targetPro: 50 },
+      { id: 5, name: "Thức uống buổi sáng", short: "Thức uống sáng", drink: true },
       { id: 2, name: "Bữa 2: Bữa Trưa", time: "11h45 – 12h45", targetCal: 750, targetPro: 55 },
       { id: 3, name: "Bữa 3: Bữa Xế (Trước tập/trực)", time: "16h30 – 17h15", targetCal: 450, targetPro: 35 },
+      { id: 6, name: "Thức uống buổi xế", short: "Thức uống xế", drink: true },
       { id: 4, name: "Bữa 4: Bữa Tối (Sau tập/trực)", time: "20h15 hoặc 22h05", targetCal: 650, targetPro: 45 }
     ];
 
@@ -482,7 +485,18 @@
       { name: "2 quả trứng gà nguyên quả luộc/ốp la", cal: 145, pro: 12, carb: 1, fat: 10 },
       { name: "3 lòng trắng trứng gà", cal: 48, pro: 12, carb: 0, fat: 0 },
       { name: "1 hộp sữa chua Hy Lạp không đường (150g)", cal: 110, pro: 15, carb: 6, fat: 2 },
-      { name: "Cà phê sữa/muối giảm 50% ngọt", cal: 110, pro: 2, carb: 16, fat: 4 }
+      { name: "Cà phê sữa/muối giảm 50% ngọt", cal: 110, pro: 2, carb: 16, fat: 4, drink: true },
+      // Thức uống: số ước lượng cho 1 ly thông thường
+      { name: "Cà phê đen không đường", cal: 5, pro: 0, carb: 1, fat: 0, drink: true },
+      { name: "Cà phê sữa đá (1 ly)", cal: 130, pro: 3, carb: 22, fat: 3.5, drink: true },
+      { name: "Bạc xỉu (1 ly)", cal: 200, pro: 5, carb: 30, fat: 6.5, drink: true },
+      { name: "Trà không đường", cal: 0, pro: 0, carb: 0, fat: 0, drink: true },
+      { name: "Sữa tươi không đường (180ml)", cal: 110, pro: 5.5, carb: 8.5, fat: 6, drink: true },
+      { name: "Sữa đậu nành ít đường (250ml)", cal: 110, pro: 7, carb: 12, fat: 4, drink: true },
+      { name: "Nước dừa tươi (1 trái, 300ml)", cal: 60, pro: 1, carb: 14, fat: 0, drink: true },
+      { name: "Nước cam vắt ít đường (250ml)", cal: 130, pro: 2, carb: 30, fat: 0, drink: true },
+      { name: "Nước mía (300ml)", cal: 180, pro: 0, carb: 45, fat: 0, drink: true },
+      { name: "Trà sữa trân châu (500ml)", cal: 400, pro: 4, carb: 70, fat: 11.5, drink: true }
     ];
 
     const WORKOUTS = [
@@ -547,6 +561,7 @@
     let currentDate = getTodayStr();
     // If today has no items and seed date 2026-12-30 exists, default to today anyway (user can switch)
     let activeMealId = 1;
+    const mealMeta = id => MEAL_META.find(x => x.id === Number(id)) || MEAL_META[0];
 
     function getTodayStr() {
       const d = new Date();
@@ -729,23 +744,23 @@
                 <button class="del-btn" onclick="deleteMealItem('${it.id}')">✕</button>
               </div>
             `).join("")
-          : `<div style="font-size:12px;color:var(--muted);padding:6px 0 2px;">Chưa ghi nhận món nào</div>`;
+          : `<div style="font-size:12px;color:var(--muted);padding:6px 0 2px;">Chưa ghi nhận ${m.drink ? "thức uống" : "món"} nào</div>`;
 
         return `
           <div class="card">
             <div class="meal-header">
               <div>
-                <div class="meal-title">${m.name}</div>
-                <div class="meal-sub">${m.time} • Mục tiêu: ~${m.targetCal} kcal (${m.targetPro}g P)</div>
+                <div class="meal-title">${m.drink ? "🥤 " : ""}${m.name}</div>
+                <div class="meal-sub">${m.drink ? "Tính vào tổng calo trong ngày" : `${m.time} • Mục tiêu: ~${m.targetCal} kcal (${m.targetPro}g P)`}</div>
               </div>
-              <div style="text-align:right;">
+              <div style="text-align:right;white-space:nowrap;">
                 <div style="font-size:14px;font-weight:700;color:#86efac;">${mCal} kcal</div>
                 <div style="font-size:11px;color:var(--muted);">${mPro}g Pro</div>
               </div>
             </div>
             ${rowsHtml}
             <div style="margin-top:10px;">
-              <button class="btn btn-sm" style="width:100%;" onclick="openModal(${m.id})">➕ Thêm món / 📸 Chụp ảnh</button>
+              <button class="btn btn-sm" style="width:100%;" onclick="openModal(${m.id})">➕ Thêm ${m.drink ? "thức uống" : "món"} / 📸 Chụp ảnh</button>
             </div>
           </div>
         `;
@@ -816,9 +831,9 @@
       const foods = getAllFoods().filter(f => f.name.toLowerCase().includes(q));
       const f = foods[idx];
       if (!f) return;
-      const mealChoice = prompt("Thêm vào bữa mấy? (Nhập 1 = Sáng, 2 = Trưa, 3 = Xế, 4 = Tối)", "1");
+      const mealChoice = prompt("Thêm vào bữa mấy? (Nhập 1 = Sáng, 2 = Trưa, 3 = Xế, 4 = Tối, 5 = Thức uống sáng, 6 = Thức uống xế)", f.drink ? "5" : "1");
       const mId = Number(mealChoice);
-      if (mId >= 1 && mId <= 4) {
+      if (MEAL_META.some(x => x.id === mId)) {
         addFoodItem(mId, f.name, f.cal, f.pro, f.carb, f.fat);
       }
     }
@@ -853,11 +868,16 @@
 
     function openModal(mealId) {
       activeMealId = mealId;
-      const meta = MEAL_META.find(x => x.id === mealId);
-      document.getElementById("modalTitle").textContent = `Thêm món vào ${meta.name}`;
+      const meta = mealMeta(mealId);
+      document.getElementById("modalTitle").textContent = meta.drink ? meta.name : `Thêm món vào ${meta.name}`;
+      el("aiTitle").textContent = meta.drink ? "📸 Chụp ly nước, app tự đo calo" : "📸 Chụp món ăn, app tự đo calo";
+      el("aiHint").textContent = meta.drink ? "Chụp nghiêng để thấy cả chiều cao ly và mức nước. Ghi chú độ ngọt, ví dụ 50% đường, để app đoán sát hơn." : "Chụp nghiêng khoảng 45°, thấy trọn món và có muỗng hoặc đũa bên cạnh để app đoán khối lượng sát hơn.";
+      el("mName").placeholder = meta.drink ? "Tên thức uống..." : "Tên món ăn...";
       resetAi();
-      const foods = getAllFoods();
-      document.getElementById("modalQuickList").innerHTML = foods.map((f, idx) => `
+      // Giữ số thứ tự gốc của từng món; mục thức uống thì đưa đồ uống lên đầu
+      const foods = getAllFoods().map((f, idx) => ({ f, idx }));
+      if (meta.drink) foods.sort((a, b) => (b.f.drink ? 1 : 0) - (a.f.drink ? 1 : 0) || a.idx - b.idx);
+      document.getElementById("modalQuickList").innerHTML = foods.map(({ f, idx }) => `
         <div class="food-row">
           <div>
             <div class="food-name">${escapeHtml(f.name)}</div>
@@ -974,7 +994,7 @@
     function aiPrompt() {
       const day = ensureDay(currentDate), cfg = PHASES[day.phase] || PHASES.phase1;
       const eaten = Object.values(day.items).reduce((s, x) => s + Number(x.cal || 0), 0);
-      const meta = MEAL_META.find(x => x.id === activeMealId), note = el("aiNote").value.trim();
+      const meta = mealMeta(activeMealId), note = el("aiNote").value.trim();
       const known = getAllFoods().slice(0, 40).map(f => `${f.name}: ${f.cal} kcal, đạm ${f.pro}, carb ${f.carb}, béo ${f.fat}`).join("\n");
       return `Bạn là chuyên gia dinh dưỡng, rành món ăn Việt Nam. Hãy nhận diện món trong ảnh và ước lượng calo.
 Làm theo thứ tự:
@@ -982,7 +1002,7 @@ Làm theo thứ tự:
 2. Ước lượng số gam phần ăn được của từng thành phần. Dùng chén, đĩa, muỗng, đũa, bàn tay trong ảnh làm thước đo.
 3. Tính calo, đạm, carb, béo theo đúng số gam đó. Tính cả dầu mỡ khi nấu, da, mỡ và đường. Calo phải khớp với 4 x đạm + 4 x carb + 9 x béo (trừ đồ uống có cồn).
 4. Cho khoảng calo thấp nhất và cao nhất hợp lý của cả món. Ảnh khó đoán thì để khoảng rộng, confidence là "thap".
-${note ? `Ghi chú của người ăn, ưu tiên hơn những gì đoán từ ảnh: ${JSON.stringify(note)}\n` : ""}Bữa này định mức khoảng ${meta.targetCal} kcal và ${meta.targetPro}g đạm. Hôm nay đã ăn ${Math.round(eaten)}/${cfg.cal} kcal, đang giảm mỡ.
+${note ? `Ghi chú của người ăn, ưu tiên hơn những gì đoán từ ảnh: ${JSON.stringify(note)}\n` : ""}${meta.drink ? "Người dùng đang ghi thức uống. Hãy đoán dung tích ly, tách riêng nước nền, sữa, đường, kem và topping; bỏ qua phần đá. Với chất lỏng, coi 1 ml là 1 gam." : `Bữa này định mức khoảng ${meta.targetCal} kcal và ${meta.targetPro}g đạm.`} Hôm nay đã ăn ${Math.round(eaten)}/${cfg.cal} kcal, đang giảm mỡ.
 Món người này hay ăn, chỉ dùng làm mốc khi ảnh đúng là món đó:
 ${known}
 Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất và nên chỉnh gì cho bữa này. Nếu ảnh không có đồ ăn hay đồ uống thì "isFood" là false và "items" rỗng.`;
@@ -1055,7 +1075,7 @@ Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất v
         aiData = { parts, low: sum ? Math.min(1, safeNum(r.calLow, 9000) / sum) || 0.8 : 1, high: sum ? Math.max(1, safeNum(r.calHigh, 9000) / sum) : 1, conf: r.confidence };
         el("aiName").value = String(r.name || parts.map(p => p.name).join(" + ")).slice(0, 120);
         el("aiAdvice").textContent = String(r.advice || "").slice(0, 400);
-        el("aiAdd").textContent = `Thêm vào Bữa ${activeMealId}`;
+        el("aiAdd").textContent = `Thêm vào ${mealMeta(activeMealId).short || "Bữa " + activeMealId}`;
         renderAiParts();
         el("aiResult").hidden = false;
       } catch (e) {
@@ -1108,7 +1128,7 @@ Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất v
       if (el("aiKeep").checked) {
         if (!state.settings) state.settings = {};
         if (!state.settings.foods) state.settings.foods = {};
-        state.settings.foods[genId()] = f;
+        state.settings.foods[genId()] = mealMeta(activeMealId).drink ? { ...f, drink: true } : f;
       }
       addFoodItem(activeMealId, f.name, f.cal, f.pro, f.carb, f.fat);
       closeModal();
@@ -1193,7 +1213,7 @@ Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất v
       const lines = items.map(it => {
         tCal += Number(it.cal || 0); tPro += Number(it.pro || 0);
         tCarb += Number(it.carb || 0); tFat += Number(it.fat || 0);
-        return `- Bữa ${it.meal}: ${it.name} (${it.cal} kcal | P ${it.pro}g | C ${it.carb}g | F ${it.fat}g)`;
+        return `- ${mealMeta(it.meal).short || "Bữa " + it.meal}: ${it.name} (${it.cal} kcal | P ${it.pro}g | C ${it.carb}g | F ${it.fat}g)`;
       });
       const text = `Cập nhật Nhật Ký Calo ngày ${currentDate} lên Google Sheet 2027:\n${lines.join("\n")}\nTổng: ${Math.round(tCal)} kcal | P ${Math.round(tPro)}g | C ${Math.round(tCarb)}g | F ${Math.round(tFat)}g | Nước: ${day.water || 0}ml`;
       navigator.clipboard?.writeText(text).then(() => showToast("Đã copy nhật ký!"));
