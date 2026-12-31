@@ -163,6 +163,16 @@
     .nav-btn.active { color: var(--accent); }
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
+    /* Báo có bản mới: nằm trên thanh tab, dưới cửa sổ thêm món nên không cắt ngang lúc đang nhập */
+    .update-bar {
+      position: fixed; left: 12px; right: 12px; bottom: calc(80px + var(--safe-bottom)); z-index: 40;
+      max-width: 516px; margin: 0 auto; background: #0c4a6e; border: 1px solid rgba(56,189,248,0.5);
+      border-radius: 14px; padding: 10px 10px 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 13.5px; font-weight: 600;
+    }
+    .update-bar[hidden] { display: none; }
+    .update-bar .btn { min-height: 44px; flex: 0 0 auto; }
     .toast {
       position: fixed; top: calc(var(--safe-top) + 60px); left: 50%; transform: translateX(-50%);
       background: #22c55e; color: #052e16; font-weight: 700; font-size: 13px;
@@ -203,6 +213,10 @@
   </div>
 
   <div class="toast" id="toast">Đã lưu!</div>
+  <div class="update-bar" id="updateBar" role="status" hidden>
+    <span>Có bản mới. Nhật ký của bạn vẫn được giữ.</span>
+    <button class="btn btn-primary" id="updateBtn" onclick="applyUpdate()">Cập nhật</button>
+  </div>
 
   <div class="container">
     <!-- TAB 1: HÔM NAY -->
@@ -367,6 +381,12 @@
           <button class="btn btn-danger" style="width:100%" onclick="resetCurrentDay()">Xóa sạch bữa ăn & nước ngày đang chọn</button>
         </div>
       </div>
+
+      <div class="card">
+        <strong style="font-size:15px;">🔄 Phiên bản ứng dụng</strong>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px;">Đang dùng bản <span id="verTxt"></span>. App tự kiểm tra mỗi khi bạn mở.</p>
+        <button class="btn" style="width:100%" onclick="checkUpdate(true)">Kiểm tra bản mới</button>
+      </div>
     </div>
   </div>
 
@@ -431,6 +451,8 @@
   </div>
 
   <script>
+    // Số phiên bản: năm-tháng-ngày + số thứ tự. PHẢI TĂNG mỗi lần tải file mới lên GitHub thì máy khác mới nhận được báo.
+    const APP_VERSION = 2026123101;
     const STORAGE_KEY = "calo4bua_v1_data";
     const PHASES = {
       phase1: { label: "Siết 1 (110→104kg)", cal: 2500, pro: 185, carb: 245, fat: 85, water: 3500 },
@@ -1222,10 +1244,59 @@ Viết tiếng Việt. "advice" gồm 1-2 câu: phần nào khó đoán nhất v
       return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    // ==================== TỰ BÁO CÓ BẢN MỚI ====================
+    const verLabel = v => String(v).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/, (m, y, mo, d, n) => `${d}/${mo}/${y} (${Number(n)})`);
+    let newVersion = 0, lastCheck = 0;
+
+    // Tải lại file trên GitHub, bỏ qua bộ nhớ tạm, rồi so số phiên bản
+    async function checkUpdate(manual) {
+      if (!manual && Date.now() - lastCheck < 60000) return;
+      lastCheck = Date.now();
+      try {
+        const res = await fetch(`${location.pathname}?check=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw 0;
+        const m = (await res.text()).match(/const APP_VERSION = (\d+);/);
+        const remote = m ? Number(m[1]) : 0;
+        if (remote > APP_VERSION) {
+          newVersion = remote;
+          el("updateBar").hidden = false;
+        } else if (manual) showToast("Bạn đang dùng bản mới nhất");
+      } catch (e) {
+        if (manual) showToast("Chưa kiểm tra được, hãy xem lại mạng");
+      }
+    }
+
+    // Lấy bản mới đè lên bản cũ trong bộ nhớ tạm rồi mở lại. Nhật ký nằm ở localStorage nên không bị đụng tới.
+    async function applyUpdate() {
+      const btn = el("updateBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang tải…";
+      const url = location.pathname + location.search;
+      let tried = "";
+      try { tried = sessionStorage.getItem("calo4bua_update") || ""; sessionStorage.setItem("calo4bua_update", String(newVersion)); } catch (e) {}
+      try {
+        const res = await fetch(url, { cache: "reload" });
+        if (!res.ok) throw 0;
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "Cập nhật";
+        showToast("Chưa tải được bản mới, hãy xem lại mạng");
+        return;
+      }
+      // Đã thử một lần mà máy vẫn mở bản cũ thì đổi đuôi link để buộc lấy bản mới
+      if (tried === String(newVersion)) location.replace(`${location.pathname}?v=${newVersion}`);
+      else location.reload();
+    }
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+    window.addEventListener("pageshow", e => { if (e.persisted) checkUpdate(); });
+
     // Init
+    el("verTxt").textContent = verLabel(APP_VERSION);
     renderKeyState();
     renderWorkoutDetail(0);
     renderAll();
+    checkUpdate();
   </script>
 </body>
 </html>
